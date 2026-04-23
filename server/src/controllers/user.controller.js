@@ -9,8 +9,14 @@ export const setDB = (_db) => {
 };
 
 export const create = async (req, res) => {
-  const user = await createUser(db, req.body);
-  res.json(user);
+  try {
+    const user = await createUser(db, req.body);
+    res.status(201).json(user);
+  } catch (error) {
+    res.status(400).json({
+      message: error.message,
+    });
+  }
 };
 
 export const getAll = async (req, res) => {
@@ -60,6 +66,45 @@ export const exportUsers = async (req, res) => {
 
   res.setHeader("Content-Type", "application/x-protobuf");
   res.send(buffer);
+};
+
+export const updateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { email, role, status } = req.body;
+
+    const result = await db.run(
+      `UPDATE users SET email=?, role=?, status=? WHERE id=?`,
+      [email, role, status, id]
+    );
+
+    if (result.changes === 0) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({ id, email, role, status });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
+  }
+};
+
+export const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const result = await db.run(
+      `DELETE FROM users WHERE id=?`,
+      [id]
+    );
+
+    if (result.changes === 0) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({ message: "User deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: "Delete failed" });
+  }
 };
 
 export const graph = async (req, res) => {
